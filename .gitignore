@@ -1,5 +1,7 @@
 # Keep user-owned Nintendo dumps and locally generated code out of Git.
 *.nds
+*.srl
+*.dsi
 *.sav
 *.rom
 /kirby-local-build/
@@ -7,3 +9,5 @@
 /generated_arm7/
 /kirby_arm9.bin
 /kirby_arm7.bin
+__pycache__/
+*.pyc
