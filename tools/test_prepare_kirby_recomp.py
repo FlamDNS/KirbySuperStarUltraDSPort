@@ -53,6 +53,17 @@ class KirbyRecompPrepTests(unittest.TestCase):
         self.assertIn('sha1 = "' + "a" * 40 + '"', config)
         self.assertIn("entry_pc = 0x02000800", config)
 
+    def test_writes_usa_data_range_to_arm9_config(self):
+        section = {"load": 0x02000000, "entry": 0x02000800,
+                   "size": 0x1000, "sha1": "a" * 40}
+        ranges = module.DATA_RANGES["YKWE"]
+        config = module.make_config("Kirby ARM9", "kirby_arm9", section, ranges)
+        self.assertIn("[[data_range]]", config)
+        self.assertIn("start = 0x0203D990", config)
+        self.assertIn("end = 0x0203F890", config)
+        arm7 = module.make_config("Kirby ARM7", "kirby_arm7", section)
+        self.assertNotIn("[[data_range]]", arm7)
+
 
 if __name__ == "__main__":
     unittest.main()

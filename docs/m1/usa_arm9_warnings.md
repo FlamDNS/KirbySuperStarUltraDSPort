@@ -3,6 +3,21 @@
 Date: 2026-12-26. ROM: USA, SHA-1 `0bec02a27800da1194a48bc92e35de8edee02aee`.
 This checks the three warnings from `main_banks.md`.
 
+## Update: data range applied
+
+The data range is now in the USA ARM9 config (`tools/prepare_kirby_recomp.py`, `DATA_RANGES["YKWE"]`): `start = 0x0203D990`, `end = 0x0203F890` (end exclusive). A full rerun and an audit rerun gave:
+
+| Check | Before | After |
+|---|---:|---:|
+| ARM9 functions found | 2,987 | 2,917 (-70) |
+| Audit undefined word | `0x3C97AA34` x70 | 0 words |
+| Unknown indirect report lines | 275 | 206 |
+| Unique unknown indirect sites | 165 | 105 (0 inside the data range) |
+| False `andeq` indirect sites | 60 | 0 |
+| Data-range collisions | - | 0 |
+
+Generated code no longer refers to `0x0203F890`. The 28 jump-table, 6 `bx`, 10 `mov pc`, 2 `ldr pc`, 1 `subs pc` and 58 `blx` sites listed below still remain open.
+
 ## Answer
 
 None of the three warnings stops the C bank from being generated. The prepare script exits with code 0, the bank validates against live bytes, and each warning has a specific cause:

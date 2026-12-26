@@ -19,6 +19,15 @@ SUPPORTED_ROMS = {
     "YKWP": "ee9243bb2fbf8d1b002a0a6686aca3eba28b9a34",  # Europe
 }
 
+# Known data blobs per game code: (start, end, note). End is exclusive.
+# The USA blob was misread as 70 overlapping functions and contains the
+# 0x3C97AA34 word flagged by the audit.
+DATA_RANGES = {
+    "YKWE": [
+        (0x0203D990, 0x0203F890, "data blob: false code and 0x3C97AA34 data word"),
+    ],
+}
+
 
 def parse_layout(rom: bytes) -> dict:
     if len(rom) < 0x200:
@@ -54,8 +63,8 @@ def parse_layout(rom: bytes) -> dict:
     }
 
 
-def make_config(name: str, bank_id: str, section: dict) -> str:
-    return (
+def make_config(name: str, bank_id: str, section: dict, data_ranges=()) -> str:
+    config = (
         "[program]\n"
         f'name = "{name}"\n'
         f'id = "{bank_id}"\n'
@@ -69,6 +78,14 @@ def make_config(name: str, bank_id: str, section: dict) -> str:
         'mode = "arm"\n'
         f'name = "{bank_id}_entry"\n'
     )
+    for start, end, note in data_ranges:
+        config += (
+            "\n[[data_range]]\n"
+            f"start = 0x{start:08X}\n"
+            f"end = 0x{end:08X}\n"
+            f'note = "{note}"\n'
+        )
+    return config
 
 
 def main() -> int:
@@ -115,9 +132,10 @@ def main() -> int:
         config_path = args.out / f"kirby_{name}.toml"
         output_path = args.out / f"generated_{name}"
         binary_path.write_bytes(image)
+        ranges = DATA_RANGES.get(layout["game_code"], ()) if name == "arm9" else ()
         config_path.write_text(
             make_config(f"Kirby Super Star Ultra {name.upper()}",
-                        f"kirby_{name}", section), encoding="utf-8"
+                        f"kirby_{name}", section, ranges), encoding="utf-8"
         )
         print(f'{name.upper()}: load=0x{section["load"]:08X}, '
               f'entry=0x{section["entry"]:08X}, size={section["size"]}, '

@@ -8,6 +8,7 @@ Status: **Done for the USA ROM. Europe ROM not provided.**
 - Compiler host: portable w64devkit in the system temp folder (GCC, CMake, Unix Makefiles). The binary is not committed.
 - Output stays outside Git: `kirby-ssu-private/work/prepare/` (ARM9/ARM7 binaries, TOML configs, generated C banks).
 - The script now accepts both tested ROMs: USA (`YKWE`, SHA-1 `0bec02a2...`) and Europe (`YKWP`, SHA-1 `ee9243bb...`). Both must match their pinned SHA-1.
+- The USA ARM9 config marks the data blob `0x0203D990..0x0203F890` as a `[[data_range]]`. The Europe config has no data range yet.
 
 ## Results
 
@@ -17,17 +18,17 @@ Status: **Done for the USA ROM. Europe ROM not provided.**
 | Entry point | `0x02000800` | `0x02380000` |
 | Size (bytes) | 291,320 | 159,528 |
 | Image SHA-1 | `ad01c3564cea43374e86823b5d6aa27e8316f0c5` | `ed0a8537764bd0205b7f9803f4eace056cd80087` |
-| Functions found | 2,987 (ARM 2,983, Thumb 4) | 1,414 (ARM 1,406, Thumb 8) |
-| Indirect sites | 2,561 | 907 |
-| Indirect outcomes | 65 resolved, 8 known-unreachable, 275 unknown | 18 resolved, 32 unknown |
-| Undefined encodings | 1 distinct ARM value (`0x3C97AA34`, 70 times) | 0 |
+| Functions found | 2,917 (ARM 2,913, Thumb 4) | 1,414 (ARM 1,406, Thumb 8) |
+| Indirect sites | 2,492 | 907 |
+| Indirect outcomes | 65 resolved, 8 known-unreachable, 206 unknown lines (105 unique sites) | 18 resolved, 32 unknown |
+| Undefined encodings | 0 | 0 |
 | Emitted C bank | `generated_arm9/` (24 MB) | `generated_arm7/` (11 MB) |
 
 ## Warnings and open items
 
-- ARM9 relocation scan stopped at the step cap: `steps=4194304 stop=step-cap`, with 12 unmatched regions and 12 unmapped reads. Some code copies may be missed.
-- ARM9 has 275 unknown indirect targets. The audit groups 8 unreachable indirect sites at `0xE0D40000..0xE0D50000` (undeclared alias candidates).
-- ARM9 has one undefined encoding value (`0x3C97AA34`, distinct ARM count 1 in the main audit; also seen in overlay logs). It must be reviewed before code generation is trusted.
+- ARM9 relocation scan stops at the step cap because startup code polls I/O register `0x04000180` forever in the sealed scan bus. Raising the cap to 64M steps gave the same result. Some later code copies may be missed. See `usa_arm9_warnings.md`.
+- ARM9 has 206 unknown indirect report lines (105 unique sites): 58 `blx`, 28 PC-relative jump tables, 6 `bx`, 10 `mov pc`, 2 `ldr pc` and 1 `subs pc`. No data false positives remain.
+- The earlier `0x3C97AA34` warning (`x70`, 70 overlapping data functions) and 60 false indirect `andeq` sites are gone after the data range was added. Before: 2,987 functions, 275 unknown lines, 1 undefined word. After: 2,917 functions, 206 unknown lines, 0 undefined words, no collisions.
 - ARM7 relocation scan stopped when the PC left the module; 4 unmatched regions and 388 unmapped reads.
 
 ## Reproduce
@@ -44,6 +45,6 @@ python3 tools/prepare_kirby_recomp.py "../kirby-ssu-private/roms/Kirby Super Sta
 
 - The script exits with code 0 on the USA ROM.
 - A full rerun into `kirby-ssu-private/work/prepare-rerun/` produced identical SHA-1 hashes for all 6 generated ARM9 and ARM7 C files.
-- All 15 tool unit tests pass, including the new USA game-code test.
+- All 16 tool unit tests pass, including the USA game-code and data-range tests.
 - No generated bank is committed.
 - Pending: run the same script on the European ROM.
