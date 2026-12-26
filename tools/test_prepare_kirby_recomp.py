@@ -26,6 +26,14 @@ class KirbyRecompPrepTests(unittest.TestCase):
         self.assertEqual(layout["sections"]["arm7"]["load"], 0x02380000)
         self.assertEqual(layout["arm9_overlay_count"], 0)
 
+    def test_accepts_usa_game_code(self):
+        data = bytearray(self.make_rom())
+        data[0x0C:0x10] = b"YKWE"
+        layout = module.parse_layout(bytes(data))
+        self.assertEqual(layout["game_code"], "YKWE")
+        self.assertIn("YKWE", module.SUPPORTED_ROMS)
+        self.assertIn("YKWP", module.SUPPORTED_ROMS)
+
     def test_rejects_other_game_code(self):
         data = bytearray(self.make_rom())
         data[0x0C:0x10] = b"ABCD"

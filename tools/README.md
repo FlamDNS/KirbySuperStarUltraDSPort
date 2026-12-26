@@ -13,10 +13,12 @@ No extrae, altera ni publica recursos del juego. Mantén tu ROM fuera del reposi
 
 ## Extracción y auditoría de overlays
 
-Extrae los 157 overlays ARM9 de la ROM local:
+Las herramientas aceptan las ROM USA (`YKWE`, SHA-1 `0bec02a2...`) y Europa (`YKWP`, SHA-1 `ee9243bb...`).
+
+Extrae los overlays ARM9 de la ROM local:
 
 ```bash
-python tools/extract_nds_overlays.py "/ruta/Kirby Super Star Ultra (Europe).nds" --out "./kirby-local/overlays"
+python tools/extract_nds_overlays.py "/ruta/Kirby Super Star Ultra (USA).nds" --out "./kirby-local/overlays"
 ```
 
 Después de generar `kirby_arm9.bin` con `prepare_kirby_recomp.py`, audita los candidatos:

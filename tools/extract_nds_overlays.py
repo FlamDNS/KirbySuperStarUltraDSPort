@@ -12,7 +12,10 @@ import json
 import struct
 from pathlib import Path
 
-EXPECTED_ROM_SHA1 = "ee9243bb2fbf8d1b002a0a6686aca3eba28b9a34"
+SUPPORTED_ROMS = {
+    "YKWE": "0bec02a27800da1194a48bc92e35de8edee02aee",  # USA
+    "YKWP": "ee9243bb2fbf8d1b002a0a6686aca3eba28b9a34",  # Europe
+}
 
 
 def u32(data: bytes, offset: int) -> int:
@@ -21,8 +24,8 @@ def u32(data: bytes, offset: int) -> int:
 
 def extract(rom: bytes, output: Path) -> list[dict]:
     digest = hashlib.sha1(rom).hexdigest()
-    if digest != EXPECTED_ROM_SHA1:
-        raise ValueError(f"ROM no coincide: {digest}")
+    if digest not in SUPPORTED_ROMS.values():
+        raise ValueError(f"ROM no coincide con un objetivo probado: {digest}")
 
     overlay_offset, overlay_size = struct.unpack_from("<II", rom, 0x50)
     fat_offset, fat_size = struct.unpack_from("<II", rom, 0x48)

@@ -15,7 +15,10 @@ import struct
 import subprocess
 from pathlib import Path
 
-EXPECTED_ROM_SHA1 = "ee9243bb2fbf8d1b002a0a6686aca3eba28b9a34"
+SUPPORTED_ROMS = {
+    "YKWE": "0bec02a27800da1194a48bc92e35de8edee02aee",  # USA
+    "YKWP": "ee9243bb2fbf8d1b002a0a6686aca3eba28b9a34",  # Europe
+}
 
 
 def normalize_manifest(value: object) -> tuple[str | None, list[dict]]:
@@ -74,7 +77,7 @@ def audit_all(recompiler: Path, overlay_dir: Path, main_arm9: Path,
               output: Path) -> dict:
     manifest_path = overlay_dir / "manifest.json"
     manifest_rom_sha, items = normalize_manifest(json.loads(manifest_path.read_text()))
-    if manifest_rom_sha and manifest_rom_sha != EXPECTED_ROM_SHA1:
+    if manifest_rom_sha and manifest_rom_sha not in SUPPORTED_ROMS.values():
         raise ValueError(f"SHA-1 de ROM incorrecto en manifiesto: {manifest_rom_sha}")
     output.mkdir(parents=True, exist_ok=True)
 
@@ -161,7 +164,7 @@ def audit_all(recompiler: Path, overlay_dir: Path, main_arm9: Path,
         )
 
     report = {
-        "rom_sha1": EXPECTED_ROM_SHA1,
+        "rom_sha1": manifest_rom_sha or next(iter(SUPPORTED_ROMS.values())),
         "overlay_count": len(rows),
         "audited": sum(r["status"].startswith("audited_") for r in rows),
         "clean_audits": sum(r["status"] == "audited_clean" for r in rows),

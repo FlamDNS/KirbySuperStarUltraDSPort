@@ -51,6 +51,11 @@ Expected top-level output:
 
 ## Build status
 
-Not built yet. The host compiler build needs CMake 3.20 or newer, Ninja, and a C++20 compiler. The fork's CI job `ndsrecomp-host-toolchain` builds it on Linux with `cmake -S third_party/ndsrecomp/recompiler -B build/ndsrecomp -G Ninja` and runs `ctest`.
+The host compiler is built locally for Windows from the pinned ndsrecomp v0.6.12 source. It needs CMake 3.20 or newer and a C++20 compiler. This workspace used a portable w64devkit (GCC, CMake, Unix Makefiles) in the system temp folder:
 
-On this Windows workspace, Ninja, a host C++20 compiler, and Python 3 are not set up. Use the CI artifact or a Linux/WSL build to get `nds_recompile`. See the ndsrecomp README, "Build from source".
+```sh
+cmake -S third_party/ndsrecomp/recompiler -B ../kirby-ssu-private/work/ndsrecomp-build -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release
+cmake --build ../kirby-ssu-private/work/ndsrecomp-build --target nds_recompile -j 4
+```
+
+The binary `nds_recompile.exe` stays in `kirby-ssu-private/work/ndsrecomp-build/` and is not committed. A Linux build can use Ninja as in the fork's CI job `ndsrecomp-host-toolchain`. See the ndsrecomp README, "Build from source".

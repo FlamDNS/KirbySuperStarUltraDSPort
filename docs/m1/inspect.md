@@ -1,7 +1,7 @@
 # M1.3 ROM inspection report
 
 Task: M1.3 (Inspect the ROMs), owner RE.
-Status: **Done for the USA ROM. Europe ROM not provided.**
+Status: **Done for the USA ROM. Europe ROM not provided.** Overlay count: 157.
 
 Tool: `tools/nds_inspect.py` (read-only, header data only). Run date: 2026-12-26. Python 3.15.3. All 14 tool unit tests passed.
 
@@ -32,6 +32,8 @@ Tool: `tools/nds_inspect.py` (read-only, header data only). Run date: 2026-12-26
 | ARM7 size | 159,528 | |
 | Header CRC16 | 12669 (`0x317D`) | |
 | Range check passed | yes, ARM9 and ARM7 | |
+| Overlay count | 157 | |
+| All-zero data overlay | overlay 145, 32 bytes | |
 
 ## ROM identity check
 
@@ -51,14 +53,18 @@ These come from the upstream `README.md` and `PORT_ROADMAP.md`. They are for the
 | ARM7 load / entry / size | `0x02380000` / `0x02380000` / 160,048 |
 | ARM9 overlays | 157 (overlay 145 is a 32-byte all-zero data block) |
 
-## Blockers for the next task (M1.4)
+## Next tasks
 
-`tools/prepare_kirby_recomp.py` is hard-coded to the European ROM. It expects game code `YKWP` and the European SHA-1. It will reject the USA ROM. Before M1.4, pick one path:
+USA support is now added to the tools. The USA ROM matches its pinned SHA-1 and game code `YKWE`.
 
-1. Add USA support to the script (expected game code `YKWE`, USA SHA-1 `0bec02a2...`), then re-audit the USA overlays.
-2. Or supply the European ROM, which matches the upstream work already done.
+- M1.4 main banks: done for USA, see `main_banks.md`.
+- M1.5 overlay extraction: done for USA, see `overlays.md`.
+- M1.6 overlay audit: done for USA, see `overlay_audit.md`.
 
-Also pending: a second person must rerun the inspector and confirm the table above.
+Still pending:
+
+- Supply the European ROM, or keep this port USA-only and re-audit the Europe numbers later.
+- A second person must rerun the inspector and confirm the table above.
 
 ## Commands run
 

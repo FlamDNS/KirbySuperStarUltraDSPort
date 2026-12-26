@@ -12,7 +12,10 @@ import struct
 import subprocess
 from pathlib import Path
 
-EXPECTED_ROM_SHA1 = "ee9243bb2fbf8d1b002a0a6686aca3eba28b9a34"
+SUPPORTED_ROMS = {
+    "YKWE": "0bec02a27800da1194a48bc92e35de8edee02aee",  # USA
+    "YKWP": "ee9243bb2fbf8d1b002a0a6686aca3eba28b9a34",  # Europe
+}
 
 
 def main():
@@ -25,7 +28,7 @@ def main():
 
     rom = args.rom.read_bytes()
     digest = hashlib.sha1(rom).hexdigest()
-    if digest != EXPECTED_ROM_SHA1:
+    if digest not in SUPPORTED_ROMS.values():
         raise SystemExit(f"ROM SHA-1 incorrecto: {digest}")
 
     main_off, _entry, _load, main_size = struct.unpack_from("<IIII", rom, 0x20)

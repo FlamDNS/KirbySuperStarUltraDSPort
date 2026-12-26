@@ -14,8 +14,10 @@ import subprocess
 import sys
 from pathlib import Path
 
-EXPECTED_ROM_SHA1 = "ee9243bb2fbf8d1b002a0a6686aca3eba28b9a34"
-EXPECTED_GAME_CODE = "YKWP"
+SUPPORTED_ROMS = {
+    "YKWE": "0bec02a27800da1194a48bc92e35de8edee02aee",  # USA
+    "YKWP": "ee9243bb2fbf8d1b002a0a6686aca3eba28b9a34",  # Europe
+}
 
 
 def parse_layout(rom: bytes) -> dict:
@@ -23,8 +25,10 @@ def parse_layout(rom: bytes) -> dict:
         raise ValueError("ROM demasiado pequeño para una cabecera NDS")
     title = rom[:12].split(b"\0", 1)[0].decode("ascii", "replace").strip()
     game_code = rom[0x0C:0x10].decode("ascii", "replace")
-    if game_code != EXPECTED_GAME_CODE:
-        raise ValueError(f"Se esperaba el código {EXPECTED_GAME_CODE}, recibido {game_code}")
+    if game_code not in SUPPORTED_ROMS:
+        raise ValueError(
+            f"Se esperaba uno de los códigos {', '.join(sorted(SUPPORTED_ROMS))}, recibido {game_code}"
+        )
 
     sections = {}
     for name, offset in (("arm9", 0x20), ("arm7", 0x30)):
@@ -87,10 +91,11 @@ def main() -> int:
 
     rom = args.rom.read_bytes()
     layout = parse_layout(rom)
-    if layout["rom_sha1"] != EXPECTED_ROM_SHA1:
+    expected_sha1 = SUPPORTED_ROMS[layout["game_code"]]
+    if layout["rom_sha1"] != expected_sha1:
         raise SystemExit(
-            "SHA-1 de ROM distinto al objetivo europeo probado. "
-            f"Esperado {EXPECTED_ROM_SHA1}, recibido {layout['rom_sha1']}"
+            "SHA-1 de ROM distinto al objetivo probado. "
+            f"Esperado {expected_sha1}, recibido {layout['rom_sha1']}"
         )
 
     args.out.mkdir(parents=True, exist_ok=True)
