@@ -61,8 +61,37 @@ class KirbyRecompPrepTests(unittest.TestCase):
         self.assertIn("[[data_range]]", config)
         self.assertIn("start = 0x0203D990", config)
         self.assertIn("end = 0x0203F890", config)
+        self.assertIn("end = 0x0203FCF8", config)
         arm7 = module.make_config("Kirby ARM7", "kirby_arm7", section)
         self.assertNotIn("[[data_range]]", arm7)
+
+    def test_scans_validated_switch_table_entries(self):
+        base = 0x02000000
+        data = bytearray(0x100)
+        struct.pack_into("<I", data, 0x20, 0xE3510001)  # cmps r1, #1
+        struct.pack_into("<I", data, 0x24, 0x908FF101)  # addls pc, pc, r1, lsl #2
+        struct.pack_into("<I", data, 0x2C, 0xEA000001)  # branch stub
+        struct.pack_into("<I", data, 0x30, 0xE8BD8010)  # return stub
+        entries = module.scan_switch_table_entries(bytes(data), base, (0x02000024,))
+        self.assertEqual(entries, [(0x0200002C, 0x02000024), (0x02000030, 0x02000024)])
+
+    def test_rejects_switch_table_without_stub(self):
+        base = 0x02000000
+        data = bytearray(0x100)
+        struct.pack_into("<I", data, 0x20, 0xE3510001)
+        struct.pack_into("<I", data, 0x24, 0x908FF101)
+        struct.pack_into("<I", data, 0x2C, 0xEA000001)
+        struct.pack_into("<I", data, 0x30, 0x00000000)
+        with self.assertRaises(ValueError):
+            module.scan_switch_table_entries(bytes(data), base, (0x02000024,))
+
+    def test_writes_switch_table_entry_points_to_toml(self):
+        section = {"load": 0x02000000, "entry": 0x02000800,
+                   "size": 0x1000, "sha1": "a" * 40}
+        config = module.make_config("Kirby ARM9", "kirby_arm9", section, (),
+                                    [(0x0200002C, "switch table stub for 0x02000024")])
+        self.assertIn("name = \"kirby_arm9_swtab_0200002C\"", config)
+        self.assertIn("switch table stub for 0x02000024", config)
 
 
 if __name__ == "__main__":

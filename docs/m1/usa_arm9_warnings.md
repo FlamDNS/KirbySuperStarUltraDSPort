@@ -16,7 +16,7 @@ The data range is now in the USA ARM9 config (`tools/prepare_kirby_recomp.py`, `
 | False `andeq` indirect sites | 60 | 0 |
 | Data-range collisions | - | 0 |
 
-Generated code no longer refers to `0x0203F890`. The 28 jump-table, 6 `bx`, 10 `mov pc`, 2 `ldr pc`, 1 `subs pc` and 58 `blx` sites listed below still remain open.
+Generated code no longer refers to `0x0203F890`. Later fix: 31 `addls pc` switch tables now have all 153 table entry addresses in the dispatch table and are closed. The remaining open sites are 2 computed `add pc` entries, 6 `bx`, 1 computed `mov pc`, 62 `blx`, plus 12 return shapes and the relocation scan loop. See `open_items.md`.
 
 ## Answer
 

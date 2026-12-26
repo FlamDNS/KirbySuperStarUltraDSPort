@@ -25,7 +25,23 @@ SUPPORTED_ROMS = {
 DATA_RANGES = {
     "YKWE": [
         (0x0203D990, 0x0203F890, "data blob: false code and 0x3C97AA34 data word"),
+        (0x0203F890, 0x0203FCF8, "data tail up to the next function at 0x0203FCF8"),
     ],
+}
+
+# Unresolved PC-relative switch tables (addls pc, pc, rX, lsl #2). The table
+# entry addresses hold branch or return stubs. The runtime jumps to an entry
+# address, so every entry needs its own function entry in the bank.
+SWITCH_TABLE_SITES = {
+    "YKWE": (
+        0x0200269C, 0x02002A7C, 0x02002B48, 0x02002CD8, 0x02002D48,
+        0x02002EB0, 0x02009350, 0x0200BCC8, 0x0200BD14, 0x0200CAA8,
+        0x0200CC08, 0x02010CE0, 0x02012E20, 0x02012E70, 0x02012EC0,
+        0x02012F10, 0x0201308C, 0x020130DC, 0x0201312C, 0x020131EC,
+        0x0201323C, 0x02013350, 0x02013464, 0x02013894, 0x02013F84,
+        0x0201BC10, 0x0201CBE4, 0x0201F28C, 0x0201F370, 0x02021C0C,
+        0x020221C8,
+    ),
 }
 
 
@@ -63,7 +79,50 @@ def parse_layout(rom: bytes) -> dict:
     }
 
 
-def make_config(name: str, bank_id: str, section: dict, data_ranges=()) -> str:
+def scan_switch_table_entries(image: bytes, base: int, sites) -> list[tuple[int, int]]:
+    """Return (entry address, site address) for each validated switch-table stub."""
+    entries: list[tuple[int, int]] = []
+    for site in sites:
+        off = site - base
+        if off < 0 or off + 4 > len(image):
+            raise ValueError(f"Tabla de salto fuera de la imagen: 0x{site:08X}")
+        word = struct.unpack_from("<I", image, off)[0]
+        if (word & 0xFFFFFF00) != 0x908FF100:
+            raise ValueError(f"No es addls pc, pc, rX, lsl #2: 0x{site:08X}")
+        index_reg = word & 0xF
+        bound = None
+        for back in range(4, 33, 4):
+            if off - back < 0:
+                break
+            prev = struct.unpack_from("<I", image, off - back)[0]
+            if (prev & 0x0FF0F000) == 0x03500000 and ((prev >> 16) & 0xF) == index_reg:
+                bound = prev & 0xFFF
+                break
+        if bound is None or bound > 64:
+            raise ValueError(f"Sin límite cmp válido para la tabla en 0x{site:08X}")
+        for k in range(bound + 1):
+            entry = site + 8 + 4 * k
+            entry_off = entry - base
+            if entry_off < 0 or entry_off + 4 > len(image):
+                raise ValueError(f"Entrada de tabla fuera de la imagen: 0x{entry:08X}")
+            stub = struct.unpack_from("<I", image, entry_off)[0]
+            if (stub >> 24) != 0xEA and stub not in (0xE8BD8010, 0xE8BD8000):
+                raise ValueError(f"Entrada de tabla no es stub: 0x{entry:08X} = 0x{stub:08X}")
+            entries.append((entry, site))
+    return entries
+
+
+def switch_table_entries(rom: bytes, layout: dict) -> list[tuple[int, int]]:
+    sites = SWITCH_TABLE_SITES.get(layout["game_code"], ())
+    if not sites:
+        return []
+    section = layout["sections"]["arm9"]
+    image = rom[section["rom_offset"]:section["rom_offset"] + section["size"]]
+    return scan_switch_table_entries(image, section["load"], sites)
+
+
+def make_config(name: str, bank_id: str, section: dict, data_ranges=(),
+                entry_points=()) -> str:
     config = (
         "[program]\n"
         f'name = "{name}"\n'
@@ -78,6 +137,14 @@ def make_config(name: str, bank_id: str, section: dict, data_ranges=()) -> str:
         'mode = "arm"\n'
         f'name = "{bank_id}_entry"\n'
     )
+    for addr, note in entry_points:
+        config += (
+            "\n[[entry_point]]\n"
+            f"addr = 0x{addr:08X}\n"
+            'mode = "arm"\n'
+            f'name = "{bank_id}_swtab_{addr:08X}"\n'
+            f'note = "{note}"\n'
+        )
     for start, end, note in data_ranges:
         config += (
             "\n[[data_range]]\n"
@@ -133,9 +200,16 @@ def main() -> int:
         output_path = args.out / f"generated_{name}"
         binary_path.write_bytes(image)
         ranges = DATA_RANGES.get(layout["game_code"], ()) if name == "arm9" else ()
+        table_entries = switch_table_entries(rom, layout) if name == "arm9" else []
+        if table_entries:
+            print(f"ARM9 switch-table entries added: {len(table_entries)}")
+        entry_points = [
+            (addr, f"switch table stub for 0x{site:08X}")
+            for addr, site in table_entries
+        ]
         config_path.write_text(
             make_config(f"Kirby Super Star Ultra {name.upper()}",
-                        f"kirby_{name}", section, ranges), encoding="utf-8"
+                        f"kirby_{name}", section, ranges, entry_points), encoding="utf-8"
         )
         print(f'{name.upper()}: load=0x{section["load"]:08X}, '
               f'entry=0x{section["entry"]:08X}, size={section["size"]}, '
